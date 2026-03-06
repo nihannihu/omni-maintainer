@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omni-Maintainer — Developer Dashboard</title>
+    <meta name="description" content="Real-time observability dashboard for the autonomous AI code maintainer.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 8px rgba(99,102,241,0.3)' },
+                            '50%': { boxShadow: '0 0 20px rgba(99,102,241,0.6)' },
+                        },
+                        slideIn: {
+                            from: { opacity: '0', transform: 'translateY(6px)' },
+                            to: { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .terminal-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .terminal-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .terminal-scroll::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 3px;
+        }
+
+        .terminal-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
+
+        .gradient-border {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.1));
+        }
+    </style>
+</head>
+
+<body class="h-full bg-gray-950 text-gray-100 font-sans antialiased">
+
+    <!-- Top Navigation Bar -->
+    <nav class="border-b border-gray-800/60 bg-gray-950/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-screen-2xl mx-auto px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-sm font-bold shadow-lg shadow-indigo-500/20">
+                    🧠
+                </div>
+                <div>
+                    <h1
+                        class="text-base font-bold tracking-tight bg-gradient-to-r from-indigo-400 via-purple-400 to-indigo-300 bg-clip-text text-transparent">
+                        Omni-Maintainer
+                    </h1>
+                    <p class="text-[10px] text-gray-500 font-medium tracking-widest uppercase">Phase 3 — Real-Time
+                        Observatory</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="statusBadge"
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-900 border border-gray-800 text-xs font-medium">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-red-500 transition-all duration-300"></span>
+                    <span id="statusText" class="text-gray-400">Disconnected</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content: Split Pane -->
+    <div class="max-w-screen-2xl mx-auto p-6 h-[calc(100vh-60px)] flex gap-6">
+
+        <!-- Left Pane: Controls -->
+        <div class="w-80 flex-shrink-0 flex flex-col gap-5">
+
+            <!-- Mission Card -->
+            <div class="rounded-xl border border-gray-800/60 gradient-border p-5">
+                <h2 class="text-sm font-semibold text-gray-200 mb-1">Mission Control</h2>
+                <p class="text-xs text-gray-500 leading-relaxed">
+                    Deploy the autonomous agent to resolve a GitHub issue. The agent will branch, mutate code, commit,
+                    push, and open a Pull Request — all in real-time.
+                </p>
+            </div>
+
+            <!-- Issue Input Card -->
+            <div class="rounded-xl border border-gray-800/60 bg-gray-900/40 p-5 space-y-4">
+                <div>
+                    <label for="issueInput"
+                        class="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">GitHub Issue
+                        Number</label>
+                    <input type="number" id="issueInput" value="3" min="1"
+                        class="w-full px-4 py-2.5 rounded-lg bg-gray-800/80 border border-gray-700/60 text-gray-100 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all placeholder-gray-600"
+                        placeholder="e.g. 3">
+                </div>
+
+                <button id="deployBtn" onclick="deployAgent()" disabled class="w-full py-3 rounded-lg font-semibold text-sm transition-all duration-200
+                           bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500
+                           shadow-lg shadow-indigo-600/20 hover:shadow-indigo-500/40
+                           disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none
+                           active:scale-[0.98]">
+                    🚀 Deploy Autonomous Agent
+                </button>
+
+                <button onclick="clearTerminal()"
+                    class="w-full py-2 rounded-lg text-xs font-medium text-gray-500 border border-gray-800 hover:bg-gray-800/50 hover:text-gray-300 transition-all">
+                    Clear Terminal
+                </button>
+            </div>
+
+            <!-- Stats Card -->
+            <div class="rounded-xl border border-gray-800/60 bg-gray-900/40 p-5 space-y-3 flex-1">
+                <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Live Stats</h3>
+                <div class="space-y-2.5">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-gray-500">Messages received</span>
+                        <span id="msgCount" class="font-mono text-indigo-400 font-semibold">0</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span class="text-gray-500">Tools invoked</span>
+                        <span id="toolCount" class="font-mono text-purple-400 font-semibold">0</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span class="text-gray-500">Errors</span>
+                        <span id="errorCount" class="font-mono text-red-400 font-semibold">0</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span class="text-gray-500">Session duration</span>
+                        <span id="sessionTime" class="font-mono text-emerald-400 font-semibold">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Pane: Terminal -->
+        <div class="flex-1 flex flex-col rounded-xl border border-gray-800/60 bg-black/60 overflow-hidden">
+            <!-- Terminal Header -->
+            <div class="flex items-center gap-2 px-4 py-2.5 bg-gray-900/60 border-b border-gray-800/40">
+                <div class="flex gap-1.5">
+                    <div class="w-2.5 h-2.5 rounded-full bg-red-500/80"></div>
+                    <div class="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></div>
+                    <div class="w-2.5 h-2.5 rounded-full bg-green-500/80"></div>
+                </div>
+                <span class="text-[11px] text-gray-500 font-mono ml-2">agent-stream — ws://localhost:8000</span>
+            </div>
+
+            <!-- Terminal Body -->
+            <div id="terminal"
+                class="flex-1 overflow-y-auto p-4 font-mono text-[13px] leading-relaxed terminal-scroll space-y-0.5">
+                <div class="text-gray-600 animate-slide-in">$ Connecting to agent observatory...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ─── State ──────────────────────────────────────────────────────
+        const terminal = document.getElementById('terminal');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const deployBtn = document.getElementById('deployBtn');
+        const msgCountEl = document.getElementById('msgCount');
+        const toolCountEl = document.getElementById('toolCount');
+        const errorCountEl = document.getElementById('errorCount');
+        const sessionTimeEl = document.getElementById('sessionTime');
+
+        let ws;
+        let msgCount = 0;
+        let toolCount = 0;
+        let errorCount = 0;
+        let sessionStart = null;
+        let sessionTimer = null;
+
+        // ─── WebSocket ──────────────────────────────────────────────────
+        function connectWebSocket() {
+            const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${location.host}/ws/agent-stream`);
+
+            ws.onopen = () => {
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-lg shadow-emerald-400/50 transition-all duration-300';
+                statusText.textContent = 'Connected';
+                statusText.className = 'text-emerald-400';
+                deployBtn.disabled = false;
+                appendLog('WebSocket connected. Agent observatory online.', 'success');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                const msg = data.message;
+                msgCount++;
+                msgCountEl.textContent = msgCount;
+
+                // Classify the message
+                let type = '';
+                if (msg.includes('❌')) { type = 'error'; errorCount++; errorCountEl.textContent = errorCount; }
+                else if (msg.includes('✅')) type = 'success';
+                else if (msg.includes('🔧')) { type = 'tool'; toolCount++; toolCountEl.textContent = toolCount; }
+                else if (msg.includes('🔄') || msg.includes('📋') || msg.includes('🌿') || msg.includes('📂') || msg.includes('📝') || msg.includes('🔗') || msg.includes('🚀')) type = 'info';
+
+                appendLog(msg, type);
+            };
+
+            ws.onclose = () => {
+                statusDot.className = 'w-2 h-2 rounded-full bg-red-500 transition-all duration-300';
+                statusText.textContent = 'Disconnected';
+                statusText.className = 'text-gray-400';
+                deployBtn.disabled = true;
+                appendLog('Connection lost. Reconnecting in 3s...', 'error');
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = () => appendLog('WebSocket error.', 'error');
+        }
+
+        // ─── Terminal Rendering ─────────────────────────────────────────
+        function appendLog(message, type = '') {
+            const line = document.createElement('div');
+            line.className = 'animate-slide-in';
+
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            const timeSpan = `<span class="text-gray-700 select-none">[${time}]</span> `;
+
+            const colorMap = {
+                success: 'text-emerald-400',
+                error: 'text-red-400',
+                info: 'text-indigo-400',
+                tool: 'text-amber-400',
+                '': 'text-gray-400',
+            };
+            const color = colorMap[type] || 'text-gray-400';
+            line.innerHTML = `${timeSpan}<span class="${color}">${escapeHtml(message)}</span>`;
+            terminal.appendChild(line);
+
+            // Auto-scroll to bottom
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function clearTerminal() {
+            terminal.innerHTML = '';
+            msgCount = 0; toolCount = 0; errorCount = 0;
+            msgCountEl.textContent = '0';
+            toolCountEl.textContent = '0';
+            errorCountEl.textContent = '0';
+            appendLog('Terminal cleared.', 'info');
+        }
+
+        // ─── Agent Deployment ───────────────────────────────────────────
+        async function deployAgent() {
+            const issueNumber = parseInt(document.getElementById('issueInput').value) || 3;
+            deployBtn.disabled = true;
+
+            // Start session timer
+            sessionStart = Date.now();
+            if (sessionTimer) clearInterval(sessionTimer);
+            sessionTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+                const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+                const secs = String(elapsed % 60).padStart(2, '0');
+                sessionTimeEl.textContent = `${mins}:${secs}`;
+            }, 1000);
+
+            appendLog(`Deploying agent for Issue #${issueNumber}...`, 'info');
+
+            try {
+                const resp = await fetch('/api/trigger-agent', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ issue_number: issueNumber })
+                });
+                const data = await resp.json();
+                appendLog(`Server acknowledged: ${JSON.stringify(data)}`, 'info');
+            } catch (e) {
+                appendLog(`Failed to trigger agent: ${e.message}`, 'error');
+            }
+
+            // Re-enable after a short delay
+            setTimeout(() => { deployBtn.disabled = false; }, 5000);
+        }
+
+        // ─── Init ───────────────────────────────────────────────────────
+        connectWebSocket();
+    </script>
+</body>
+
+</html>

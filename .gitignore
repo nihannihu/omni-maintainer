@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.txt
+*.pyc
+.pytest_cache/
+workspace_repo/
+dummy_repo/
+node_modules/
+.DS_Store
+.vscode/
+.idea/
+*.log
